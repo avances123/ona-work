@@ -37,7 +37,7 @@ export class VocabAiService {
         rawText = await this.callOpenAiCompatible(
           'https://api.openai.com/v1/chat/completions',
           apiKey,
-          'gpt-4o-mini',
+          'gpt-5.4-nano',
           prompt
         );
       } else if (apiKey) {
