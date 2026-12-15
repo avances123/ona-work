@@ -125,6 +125,23 @@ import { findVocabDefinition, normalizeVocabWord } from '../../data/vocab-defini
           <section class="vocab-config">
             <div class="vocab-add-row">
               <input
+                type="password"
+                class="vocab-key-input"
+                placeholder="API Key gratuita (Groq gsk_... o Gemini AIza...)"
+                [value]="aiApiKeyInput()"
+                (input)="aiApiKeyInput.set($any($event.target).value)"
+                (keydown.enter)="saveAiApiKey()"
+              />
+              <button
+                type="button"
+                class="vocab-key-save-btn"
+                (click)="saveAiApiKey()"
+              >
+                Guardar clave
+              </button>
+            </div>
+            <div class="vocab-add-row">
+              <input
                 type="text"
                 class="vocab-add-input"
                 placeholder="Añadir palabra (ej. rasguño)..."
@@ -586,14 +603,16 @@ import { findVocabDefinition, normalizeVocabWord } from '../../data/vocab-defini
         gap: 8px;
         margin-bottom: 10px;
       }
-      .vocab-add-input {
+      .vocab-add-input,
+      .vocab-key-input {
         flex: 1;
         padding: 6px 10px;
         border: 1px solid #cbd5e1;
         border-radius: 8px;
         font-size: 0.9rem;
       }
-      .vocab-add-manual-btn {
+      .vocab-add-manual-btn,
+      .vocab-key-save-btn {
         background: #2563eb;
         color: #ffffff;
         border: none;
@@ -624,6 +643,7 @@ export class ParentDashboardComponent {
   public readonly activeTab = signal<'general' | 'vocab'>('general');
   public readonly newVocabWord = signal<string>('');
   public readonly addingVocab = signal<boolean>(false);
+  public readonly aiApiKeyInput = signal<string>(this.storage.aiApiKey());
   public readonly sessions = this.storage.sessions;
   public readonly enabledTypes = this.storage.enabledTypes;
   public readonly exerciseCount = this.storage.exerciseCount;
@@ -758,6 +778,15 @@ export class ParentDashboardComponent {
 
   removeVocab(word: string): void {
     this.storage.removeVocabWord(word);
+  }
+
+  saveAiApiKey(): void {
+    const val = this.aiApiKeyInput().trim();
+    this.storage.setAiApiKey(val);
+    this.transferMessage.set({
+      text: val ? 'API key de IA guardada en este navegador.' : 'API key de IA eliminada.',
+      isError: false,
+    });
   }
 
   clearAll(): void {

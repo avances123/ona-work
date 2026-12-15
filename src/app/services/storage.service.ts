@@ -7,6 +7,7 @@ const STORAGE_KEY = 'ona_work_sessions_history';
 const SETTINGS_KEY = 'ona_work_enabled_types';
 const EXERCISE_COUNT_KEY = 'ona_work_exercise_count';
 const VOCAB_KEY = 'ona_work_vocab_words';
+const AI_API_KEY = 'ona_work_ai_api_key';
 
 const DEFAULT_TYPES: ExerciseType[] = ['calc', 'mosaic', 'sudoku', 'series', 'coords', 'crypto', 'reading', 'vocab'];
 const DEFAULT_EXERCISE_COUNT = 10;
@@ -27,6 +28,7 @@ export interface OnaBackupData {
   enabledTypes: ExerciseType[];
   exerciseCount: number;
   vocabWords?: VocabWordEntry[];
+  aiApiKey?: string;
 }
 
 @Injectable({
@@ -44,6 +46,9 @@ export class StorageService {
 
   private readonly vocabWordsSignal = signal<VocabWordEntry[]>(this.loadVocabWords());
   public readonly vocabWords = this.vocabWordsSignal.asReadonly();
+
+  private readonly aiApiKeySignal = signal<string>(this.loadAiApiKey());
+  public readonly aiApiKey = this.aiApiKeySignal.asReadonly();
 
   private isStorageAvailable(): boolean {
     return typeof window !== 'undefined' && typeof localStorage !== 'undefined';
@@ -135,6 +140,7 @@ export class StorageService {
       enabledTypes: this.enabledTypesSignal(),
       exerciseCount: this.exerciseCountSignal(),
       vocabWords: this.vocabWordsSignal(),
+      aiApiKey: this.aiApiKeySignal() || undefined,
     };
   }
 
@@ -165,12 +171,20 @@ export class StorageService {
     this.exerciseCountSignal.set(nextCount);
     this.vocabWordsSignal.set(nextVocab);
 
+    const nextApiKey = typeof data.aiApiKey === 'string' ? data.aiApiKey.trim() : this.aiApiKeySignal();
+    this.aiApiKeySignal.set(nextApiKey);
+
     if (this.isStorageAvailable()) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data.sessions));
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextTypes));
         localStorage.setItem(EXERCISE_COUNT_KEY, nextCount.toString());
         localStorage.setItem(VOCAB_KEY, JSON.stringify(nextVocab));
+        if (nextApiKey) {
+          localStorage.setItem(AI_API_KEY, nextApiKey);
+        } else {
+          localStorage.removeItem(AI_API_KEY);
+        }
       } catch (e) {
         console.error('Error guardando datos importados:', e);
         return { ok: false, error: 'No se pudo guardar en localStorage.' };
@@ -187,6 +201,30 @@ export class StorageService {
       return data ? JSON.parse(data) : [];
     } catch {
       return [];
+    }
+  }
+
+  private loadAiApiKey(): string {
+    if (!this.isStorageAvailable()) return '';
+    try {
+      return (localStorage.getItem(AI_API_KEY) || '').trim();
+    } catch {
+      return '';
+    }
+  }
+
+  setAiApiKey(key: string): void {
+    const cleaned = key.trim();
+    this.aiApiKeySignal.set(cleaned);
+    if (!this.isStorageAvailable()) return;
+    try {
+      if (cleaned) {
+        localStorage.setItem(AI_API_KEY, cleaned);
+      } else {
+        localStorage.removeItem(AI_API_KEY);
+      }
+    } catch (e) {
+      console.error('Error guardando API key:', e);
     }
   }
 
