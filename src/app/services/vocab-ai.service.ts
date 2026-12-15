@@ -23,6 +23,7 @@ export class VocabAiService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          model: 'openai-fast',
           messages: [{ role: 'user', content: prompt }],
         }),
       });
